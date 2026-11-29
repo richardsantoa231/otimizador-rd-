@@ -1,17 +1,15 @@
 @echo off
-:inicio
-echo.
-echo Que tipo de disco voce deseja limpar?
-echo 1: HDD
-echo.
-echo.
+REM Ajustes de NTFS indicados para HDD (menos escrita em disco).
+REM Antes: pedia uma opcao no teclado (travava dentro do app) e abria um link
+REM do Instagram. Agora aplica direto e nao abre nada.
+REM Precisa ser executado como Administrador.
 
-set /p menu=: 
+net session >nul 2>&1
+if errorlevel 1 (
+    echo Execute este script como Administrador. 1>&2
+    exit /b 1
+)
 
-if "%menu%"=="1" goto HDD
-
-:HDD
 fsutil behavior set disableLastAccess 2
 fsutil behavior set disable8dot3 0
-start https://www.instagram.com/junio_s3/
-exit
+exit /b %errorlevel%

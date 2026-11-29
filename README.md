@@ -16,11 +16,11 @@ Central de controle para Windows, com visual neon, que monitora o sistema em tem
 otimizador-rd-/
 ├── source/
 │   └── app.py          # o aplicativo
-├── scripts/            # seus scripts (buscados em todas as subpastas)
-│   ├── BAT/
-│   ├── CMD/
-│   ├── REG/
-│   ├── EXE/
+├── scripts/            # um tipo de arquivo por pasta (o app busca em todas)
+│   ├── BAT/            # 13 scripts de limpeza e ajustes
+│   ├── CMD/            # +FPS, OTIMIZAR-INTERNET
+│   ├── REG/            # 14 ajustes de registro
+│   ├── EXE/            # 10AppsManager, Cleano
 │   └── Python/
 ├── logs/               # historico.txt é criado aqui
 ├── assets/             # imagens
@@ -48,7 +48,11 @@ pip install psutil
    python source/app.py
    ```
 
+   O Windows vai pedir permissão de administrador (UAC). Aceite: sem ela, os scripts que alteram o sistema falham com "Acesso negado". Se recusar, o app abre mesmo assim e avisa no log.
+
 3. Clique em **EXECUTAR TUDO** ou escolha uma categoria. Use **CANCELAR EXECUÇÃO** para interromper.
+
+Os scripts rodam sem teclado: `pause` e perguntas (`set /p`, `input()`) não travam o app. Erros longos aparecem no log só pelas últimas linhas, para o `historico.txt` não crescer sem limite.
 
 ### O que cada tipo de arquivo faz
 
@@ -62,6 +66,10 @@ pip install psutil
 
 ## Avisos
 
+- Os programas em `scripts/EXE/` são de terceiros e não foram verificados por antivírus. Confira cada um antes de usar, por exemplo pelo SHA-256 no VirusTotal:
+  - `10AppsManager.exe`: `ef332c8054f7244ead227333dfaf4738e51366a67003ed9a257628575c94df40`
+  - `Cleano.exe`: `d269bdd091505d90722c6100b046959a2691c24a4e1d4f70e2a161056b7c9e3d` (empacotado, não dá para inspecionar por dentro)
+- `DIMINUIR-IMPUT-LAG.bat` desliga o Hyper-V (`hypervisorlaunchtype off`), o que afeta WSL2, Docker e Windows Sandbox. Reinicie o PC depois de rodar.
 - Scripts `.reg`, `.bat` e `.exe` alteram o sistema. Rode apenas arquivos que você conhece e confia, e faça um ponto de restauração antes de aplicar mudanças.
 - Alguns scripts podem exigir que o app seja aberto como administrador.
 - A temperatura e o uso da GPU dependem da telemetria do driver e podem aparecer como `N/D`.

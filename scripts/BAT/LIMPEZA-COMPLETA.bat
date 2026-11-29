@@ -1,33 +1,22 @@
-color b
-/s /f /q c:\windows\temp\*.*
-rd /s /q c:\windows\temp
-md c:\windows\temp
-del /s /f /q C:\WINDOWS\Prefetch
-del /s /f /q %temp%\*.*
-rd /s /q %temp%
-md %temp%
-deltree /y c:\windows\tempor~1
-deltree /y c:\windows\temp
-deltree /y c:\windows\tmp
-deltree /y c:\windows\ff*.tmp
-deltree /y c:\windows\history
-deltree /y c:\windows\cookies
-deltree /y c:\windows\recent
-deltree /y c:\windows\spool\printers
-del c:\WIN386.SWP
-cls 
-FOR /F "tokens=1, 2 * " %%V IN ('bcdedit') DO SET adminTest=%%V
-IF (%adminTest%)==(Access) goto noAdmin
-for /F " tokens=*" %%G in ('wevtutil.exe el') DO (call :do_clear "%%G")
-echo.
-echo Event Logs have been cleared! ^<press any key^>
-goto theEnd
-:do_clear
-echo clearing %1
-wevtutil.exe cl %1
-goto :eof
-:noAdmin
-echo You must run this script as an Administrator !
-echo ^<press any key^>
-cls
-pause
+@echo off
+REM Limpeza de arquivos temporarios do Windows e do usuario.
+REM Corrigido: faltava o comando "del" na 2a linha; removidos deltree, WIN386.SWP
+REM (comandos do Windows 9x), a limpeza dos logs de eventos e o Prefetch.
+REM Precisa ser executado como Administrador.
+
+net session >nul 2>&1
+if errorlevel 1 (
+    echo Execute este script como Administrador. 1>&2
+    exit /b 1
+)
+
+echo Limpando %SystemRoot%\Temp ...
+del /s /f /q "%SystemRoot%\Temp\*.*" >nul 2>&1
+for /d %%D in ("%SystemRoot%\Temp\*") do rd /s /q "%%D" >nul 2>&1
+
+echo Limpando %TEMP% ...
+del /s /f /q "%TEMP%\*.*" >nul 2>&1
+for /d %%D in ("%TEMP%\*") do rd /s /q "%%D" >nul 2>&1
+
+echo Concluido. Arquivos em uso pelo Windows foram mantidos.
+exit /b 0

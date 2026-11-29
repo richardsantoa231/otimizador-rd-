@@ -269,54 +269,83 @@ def monitor_loop():
         monitor_stop.wait(2.5)
 
 
+def oem_encoding():
+    """Pagina de codigos que o cmd.exe usa para escrever acentos."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            return f"cp{ctypes.windll.kernel32.GetOEMCP()}"
+        except Exception:
+            pass
+    return "utf-8"
+
+
+def short_text(text, max_lines=12, max_chars=1500):
+    """Guarda so o final da saida, para o log nao crescer sem limite."""
+    lines = [line.rstrip() for line in (text or "").splitlines() if line.strip()]
+    if len(lines) > max_lines:
+        skipped = len(lines) - max_lines
+        lines = [f"... ({skipped} linhas anteriores omitidas)"] + lines[-max_lines:]
+    result = "\n".join(lines)
+    if len(result) > max_chars:
+        result = "..." + result[-max_chars:]
+    return result
+
+
+def run_process(command, path, timeout, encoding, env=None):
+    no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+    try:
+        return subprocess.run(
+            command,
+            cwd=str(path.parent),
+            stdin=subprocess.DEVNULL,  # pause / set /p / input() nao travam o app
+            capture_output=True,
+            text=True,
+            encoding=encoding,
+            errors="replace",
+            timeout=timeout,
+            env=env,
+            creationflags=no_window,
+        )
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Tempo limite de {timeout} s excedido.")
+
+
+def check_result(result, ok_message="Concluido."):
+    if result.returncode != 0:
+        detail = short_text(result.stderr) or short_text(result.stdout)
+        raise RuntimeError(
+            f"{detail}\n(codigo de saida: {result.returncode})".strip()
+        )
+    return short_text(result.stdout) or ok_message
+
+
 def run_one_file(path):
     ext = path.suffix.lower()
-    no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 
     if ext in (".bat", ".cmd"):
-        result = subprocess.run(
-            ["cmd.exe", "/c", str(path)],
-            cwd=str(path.parent),
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=300,
-            creationflags=no_window,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(result.stderr.strip() or f"Codigo de saida: {result.returncode}")
-        return result.stdout.strip() or "Concluido."
+        result = run_process(["cmd.exe", "/c", str(path)], path, 300, oem_encoding())
+        return check_result(result)
 
     if ext == ".py":
-        result = subprocess.run(
-            [sys.executable, str(path)],
-            cwd=str(path.parent),
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=300,
-            creationflags=no_window,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(result.stderr.strip() or f"Codigo de saida: {result.returncode}")
-        return result.stdout.strip() or "Concluido."
+        env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        result = run_process([sys.executable, str(path)], path, 300, "utf-8", env)
+        return check_result(result)
 
     if ext == ".reg":
-        result = subprocess.run(
-            ["reg.exe", "import", str(path)],
-            cwd=str(path.parent),
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=60,
-            creationflags=no_window,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(result.stderr.strip() or "Falha ao importar o arquivo REG.")
+        result = run_process(["reg.exe", "import", str(path)], path, 60, oem_encoding())
+        check_result(result)
         return "Registro importado."
 
     if ext == ".exe":
-        subprocess.Popen([str(path)], cwd=str(path.parent))
+        try:
+            subprocess.Popen([str(path)], cwd=str(path.parent))
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 740:
+                raise RuntimeError(
+                    "Este programa exige administrador. Abra o RD OTIMIZACOES como administrador."
+                )
+            raise
         return "Executavel iniciado."
 
     if ext == ".txt":
@@ -324,6 +353,35 @@ def run_one_file(path):
         return "Arquivo aberto."
 
     raise RuntimeError("Extensao nao suportada.")
+
+
+def is_admin():
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def relaunch_as_admin():
+    """Pede permissao (UAC) e reabre o app como administrador."""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        if getattr(sys, "frozen", False):
+            args = ["--elevated"]
+        else:
+            args = [str(Path(__file__).resolve()), "--elevated"]
+        params = subprocess.list2cmdline(args)
+        result = ctypes.windll.shell32.ShellExecuteW(
+            None, "runas", sys.executable, params, None, 1
+        )
+        return int(result) > 32
+    except Exception:
+        return False
 
 
 class SplashScreen:
@@ -581,6 +639,7 @@ class RDApp:
         self.log_box.tag_config("success", foreground=C["green"])
         self.log_box.tag_config("error", foreground=C["red"])
         self.log_box.tag_config("info", foreground=C["cyan"])
+        self.log_box.tag_config("warning", foreground=C["yellow"])
 
         self.label(right, "CENTRAL DE EXECUCAO", 12, C["cyan"], True).pack(
             anchor="w", padx=15, pady=16
@@ -898,13 +957,25 @@ def main():
     root.withdraw()
 
     def launch_app():
-        RDApp(root)
+        app = RDApp(root)
+        if is_admin():
+            log_to_file("RD OTIMIZACOES iniciado como administrador.")
+        else:
+            app.add_log(
+                "Sem permissao de administrador: scripts que alteram o sistema "
+                "podem falhar com 'Acesso negado'.",
+                "warning",
+            )
 
     SplashScreen(root, launch_app)
     root.mainloop()
 
 
 if __name__ == "__main__":
+    # Os scripts alteram o sistema: pede administrador uma unica vez.
+    if os.name == "nt" and "--elevated" not in sys.argv and not is_admin():
+        if relaunch_as_admin():
+            sys.exit(0)
     try:
         main()
     except Exception as exc:

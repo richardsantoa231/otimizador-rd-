@@ -1,3 +1,14 @@
+@echo off
+REM Ajustes de memoria/NTFS no registro. Precisa ser executado como Administrador.
+REM Removidas as linhas FeatureSettingsOverride/Mask: estavam sem /t (nao funcionavam)
+REM e, se corrigidas, desligariam as protecoes contra Spectre/Meltdown da CPU.
+
+net session >nul 2>&1
+if errorlevel 1 (
+    echo Execute este script como Administrador. 1>&2
+    exit /b 1
+)
+
 for /f %%a in ('wmic cpu get L2CacheSize ^| findstr /r "[0-9][0-9]"') do (
     set /a l2c=%%a
     set /a sum1=%%a
@@ -47,8 +58,6 @@ reg add "hklm\system\currentcontrolset\control\session manager\executive" /v "ad
 reg add "hklm\system\currentcontrolset\control\session manager\executive" /v "additionaldelayedworkerthreads" /t reg_dword /d "00000016" /f
 reg add "hklm\system\currentcontrolset\control\session manager\i/o system" /v "countoperations" /t reg_dword /d "00000000" /f
 reg add "hklm\system\currentcontrolset\control\session manager\memory management" /v "clearpagefileatshutdown" /t reg_dword /d "0" /f
-reg add "hklm\system\currentcontrolset\control\session manager\memory management" /v "featuresettingsoverride" reg_dword /d "00000003" /f
-reg add "hklm\system\currentcontrolset\control\session manager\memory management" /v "featuresettingsoverridemask" reg_dword /d "00000003" /f
 reg add "hklm\system\currentcontrolset\control\session manager\memory management" /v "iopagelocklimit" /t reg_dword /d "08000000" /f
 reg add "hklm\system\currentcontrolset\control\session manager\memory management" /v "largesystemcache" /t reg_dword /d "00000000" /f
 reg add "hklm\system\currentcontrolset\control\session manager\memory management" /v "systempages" /t reg_dword /d "4294967295" /f
@@ -61,3 +70,5 @@ reg add "hklm\system\currentcontrolset\control\session manager\memory management
 for /f "tokens=2 delims==" %%a in ('wmic os get TotalVisibleMemorySize /format:value') do set mem=%%a
 set /a ram=%mem% + 1024000
 reg add "hklm\system\currentcontrolset\control" /v "svchostsplitthresholdinkb" /t reg_dword /d "%ram%" /f
+
+exit /b 0
