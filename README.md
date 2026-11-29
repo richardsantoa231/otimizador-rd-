@@ -2,7 +2,7 @@
   <img src="assets/logo.png" alt="sillencez - vem pedir socorro" width="640">
 </p>
 
-# RD OTIMIZAÇÕES — Cyber Neon 4.2 GOLD
+# RD OTIMIZAÇÕES — Cyber Neon 4.3 GOLD
 
 Central de controle para Windows, com visual neon, que monitora o sistema em tempo real e executa seus próprios scripts de otimização com um clique.
 
@@ -21,7 +21,7 @@ otimizador-rd-/
 ├── source/
 │   └── app.py          # o aplicativo
 ├── scripts/            # um tipo de arquivo por pasta (o app busca em todas)
-│   ├── BAT/            # 13 scripts de limpeza e ajustes
+│   ├── BAT/            # 7 scripts: limpeza, latência, memória e HDD
 │   ├── CMD/            # +FPS, OTIMIZAR-INTERNET
 │   ├── REG/            # 14 ajustes de registro
 │   ├── EXE/            # 10AppsManager, Cleano
@@ -35,7 +35,7 @@ As pastas ausentes são criadas automaticamente quando o app abre.
 
 ## Requisitos
 
-- Windows (os scripts `.bat`, `.cmd` e `.reg` usam `cmd.exe` e `reg.exe`)
+- Windows 10 ou 11 (os scripts usam `cmd.exe`, `reg.exe` e PowerShell; nada depende do `wmic`, que foi descontinuado)
 - Python 3 com Tkinter (já vem na instalação padrão do Python para Windows)
 - [`psutil`](https://pypi.org/project/psutil/) para o monitoramento de CPU, RAM e disco
 
@@ -80,4 +80,8 @@ Os scripts rodam sem teclado: `pause` e perguntas (`set /p`, `input()`) não tra
 
 ## Versão
 
-CYBER NEON 4.2 GOLD
+CYBER NEON 4.3 GOLD
+
+- **Limpeza:** `LIMPEZA-COMPLETA.bat` substitui seis scripts de limpeza repetidos (`ClearTemp`, `DELETAR-ARQUIVOS-TEMPORARIOS`, `Limpador de Cache`, `LIMPAR PC`, `LIMPEZA 01` e `LIMPEZA 02`), que usavam comandos do Windows 9x/XP. A versão antiga deles continua no histórico do Git.
+- **Compatibilidade:** `OTIMIZAR-MEMORIA.bat` troca o `wmic` por PowerShell.
+- **App:** pede administrador ao abrir e não trava com scripts que esperam teclado.

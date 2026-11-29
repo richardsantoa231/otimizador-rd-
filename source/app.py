@@ -22,7 +22,7 @@ except ImportError:
 # ============================================================
 
 APP_NAME = "RD OTIMIZACOES"
-VERSION = "CYBER NEON 4.2 GOLD"
+VERSION = "CYBER NEON 4.3 GOLD"
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = BASE_DIR / "scripts"

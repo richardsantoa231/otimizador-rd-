@@ -9,16 +9,12 @@ if errorlevel 1 (
     exit /b 1
 )
 
-for /f %%a in ('wmic cpu get L2CacheSize ^| findstr /r "[0-9][0-9]"') do (
-    set /a l2c=%%a
-    set /a sum1=%%a
-) 
-for /f %%a in ('wmic cpu get L3CacheSize ^| findstr /r "[0-9][0-9]"') do (
-    set /a l3c=%%a
-    set /a sum2=%%a
-) 
-reg add "hklm\system\controlset001\control\session manager\memory management" /v "secondleveldatacache" /t reg_dword /d "%sum1%" /f
-reg add "hklm\system\controlset001\control\session manager\memory management" /v "thirdleveldatacache" /t reg_dword /d "%sum2%" /f
+set sum1=
+set sum2=
+for /f %%a in ('powershell -NoProfile -Command "(Get-CimInstance Win32_Processor | Select-Object -First 1).L2CacheSize" 2^>nul') do set sum1=%%a
+for /f %%a in ('powershell -NoProfile -Command "(Get-CimInstance Win32_Processor | Select-Object -First 1).L3CacheSize" 2^>nul') do set sum2=%%a
+if defined sum1 reg add "hklm\system\controlset001\control\session manager\memory management" /v "secondleveldatacache" /t reg_dword /d "%sum1%" /f
+if defined sum2 reg add "hklm\system\controlset001\control\session manager\memory management" /v "thirdleveldatacache" /t reg_dword /d "%sum2%" /f
 reg add "hklm\system\controlset001\control\session manager\memory management" /v "pagingfiles" /t reg_multi_sz /d "c:\pagefile.sys 0 0" /f
 reg add "hklm\system\controlset001\control\filesystem" /v "contigfileallocsize" /t reg_dword /d "1536" /f
 reg add "hklm\system\controlset001\control\filesystem" /v "disabledeletenotification" /t reg_dword /d "0" /f
@@ -67,8 +63,9 @@ reg add "hklm\system\currentcontrolset\control\session manager\memory management
 reg add "hklm\system\currentcontrolset\control\session manager\memory management\prefetchparameters" /v "enableboottrace" /t reg_dword /d "0" /f
 reg add "hklm\system\currentcontrolset\control\session manager\memory management\prefetchparameters" /v "enableprefetcher" /t reg_dword /d "0" /f
 reg add "hklm\system\currentcontrolset\control\session manager\memory management\prefetchparameters" /v "enablesuperfetch" /t reg_dword /d "0" /f
-for /f "tokens=2 delims==" %%a in ('wmic os get TotalVisibleMemorySize /format:value') do set mem=%%a
-set /a ram=%mem% + 1024000
-reg add "hklm\system\currentcontrolset\control" /v "svchostsplitthresholdinkb" /t reg_dword /d "%ram%" /f
+set mem=
+for /f %%a in ('powershell -NoProfile -Command "(Get-CimInstance Win32_OperatingSystem).TotalVisibleMemorySize" 2^>nul') do set mem=%%a
+if defined mem set /a ram=%mem% + 1024000
+if defined mem reg add "hklm\system\currentcontrolset\control" /v "svchostsplitthresholdinkb" /t reg_dword /d "%ram%" /f
 
 exit /b 0
