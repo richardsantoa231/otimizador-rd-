@@ -1,194 +1,171 @@
-color 3
-REM @ SCRIPT PARA ELIMINAÇÃO DE ARQUIVOS TEMPORÁRIOS
-REM @ DEXX TV
+@echo off
+REM LIMPEZA TOTAL DO SISTEMA: temporarios do Windows, logs antigos e cache dos navegadores.
+REM Original: DEXX TV.
+REM Corrigido: caminhos com espaco (ex.: usuario "1155 ALIENADA") quebravam os comandos e
+REM nada era apagado; removidos comandos do Windows XP/9x (deltree, Config~1, WIN386.SWP)
+REM e a recriacao das pastas Temp/Prefetch.
+REM ATENCAO: fecha Edge, Firefox, Vivaldi, Brave e Chrome sem avisar. Precisa de Administrador.
+
+net session >nul 2>&1
+if errorlevel 1 (
+    echo Execute este script como Administrador. 1>&2
+    exit /b 1
+)
 
 REM ******************** WINDOWS ********************
+del /s /f /q "%SystemRoot%\Temp\*.*" >nul 2>&1
+for /d %%D in ("%SystemRoot%\Temp\*") do rd /s /q "%%D" >nul 2>&1
+del /s /f /q "%TEMP%\*.*" >nul 2>&1
+for /d %%D in ("%TEMP%\*") do rd /s /q "%%D" >nul 2>&1
 
-REM Apaga todas as pastas temporárias e arquivos temporários do usuário
-takeown /A /R /D Y /F C:\Users\%USERNAME%\AppData\Local\Temp\
-icacls C:\Users\%USERNAME%\AppData\Local\Temp\ /grant administradores:F /T /C
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Temp\
-md C:\Users\%USERNAME%\AppData\Local\Temp\
+REM Logs do Windows
+del /q "%SystemRoot%\Logs\CBS\*.log" >nul 2>&1
+del /q "%SystemRoot%\Logs\MoSetup\*.log" >nul 2>&1
+del /s /q "%SystemRoot%\Panther\*.log" >nul 2>&1
+del /s /q "%SystemRoot%\inf\*.log" >nul 2>&1
+del /s /q "%SystemRoot%\Logs\*.log" >nul 2>&1
+del /s /q "%SystemRoot%\SoftwareDistribution\*.log" >nul 2>&1
+del /s /q "%SystemRoot%\Microsoft.NET\*.log" >nul 2>&1
 
-REM Apaga os arquivos de \Windows\Temp
-takeown /A /R /D Y /F C:\windows\temp
-icacls C:\windows\temp /grant administradores:F /T /C
-rmdir /q /s c:\windows\temp
-md c:\windows\temp
-
-REM Apaga arquivos de log
-del c:\windows\logs\cbs\*.log
-del C:\Windows\Logs\MoSetup\*.log
-del C:\Windows\Panther\*.log /s /q
-del C:\Windows\inf\*.log /s /q
-del C:\Windows\logs\*.log /s /q
-del C:\Windows\SoftwareDistribution\*.log /s /q
-del C:\Windows\Microsoft.NET\*.log /s /q
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Windows\WebCache\*.log /s /q
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Windows\SettingSync\*.log /s /q
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Windows\Explorer\ThumbCacheToDelete\*.tmp /s /q
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\"Terminal Server Client"\Cache\*.bin /s /q
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Windows\INetCache\
-
-del /s /f /q c:\windows\temp\*.*
-rd /s /q c:\windows\temp
-md c:\windows\temp
-del /s /f /q C:\WINDOWS\Prefetch
-del /s /f /q %temp%\*.*
-rd /s /q %temp%
-md %temp%
-deltree /y c:\windows\tempor~1
-deltree /y c:\windows\temp
-deltree /y c:\windows\tmp
-deltree /y c:\windows\ff*.tmp
-deltree /y c:\windows\history
-deltree /y c:\windows\cookies
-deltree /y c:\windows\recent
-deltree /y c:\windows\spool\printers
-del c:\WIN386.SWP
-cls
-
-DEL /F /S /Q %HOMEPATH%\Config~1\Temp\*.* 
-
-DEL /F /S /Q C:\WINDOWS\Temp\*.* 
-DEL /F /S /Q C:\WINDOWS\Prefetch\*.* 
-DEL "%WINDIR%\Tempor~1\*.*" /F /S /Q 
-RD /S /Q "%HOMEPATH%\Config~1\Temp" 
-MD "%HOMEPATH%\Config~1\Temp" 
-RD /S /Q C:\WINDOWS\Temp\ 
-MD C:\WINDOWS\Temp 
-RD /S /Q C:\WINDOWS\Prefetch\ 
-MD C:\WINDOWS\Prefetch
+REM Dados locais do usuario: trabalha de dentro de AppData\Local (evita problema com espacos)
+pushd "%LOCALAPPDATA%" || exit /b 1
+del /s /q Microsoft\Windows\WebCache\*.log >nul 2>&1
+del /s /q Microsoft\Windows\SettingSync\*.log >nul 2>&1
+del /s /q Microsoft\Windows\Explorer\ThumbCacheToDelete\*.tmp >nul 2>&1
+del /s /q "Microsoft\Terminal Server Client\Cache\*.bin" >nul 2>&1
+rmdir /q /s Microsoft\Windows\INetCache\ >nul 2>&1
 
 REM ******************** EDGE ********************
 taskkill /F /IM "msedge.exe"
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\Default\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\Default\Cache\f*.
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\Default\Cache\index.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\Default\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\Default\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\Default\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\Default\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\GrShaderCache\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\ShaderCache\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\Default\Storage\ext\
+del Microsoft\Edge\"User Data"\Default\Cache\data*.
+del Microsoft\Edge\"User Data"\Default\Cache\f*.
+del Microsoft\Edge\"User Data"\Default\Cache\index.
+rmdir /q /s Microsoft\Edge\"User Data"\Default\"Service Worker"\Database\
+rmdir /q /s Microsoft\Edge\"User Data"\Default\"Service Worker"\CacheStorage\
+rmdir /q /s Microsoft\Edge\"User Data"\Default\"Service Worker"\ScriptCache\
+rmdir /q /s Microsoft\Edge\"User Data"\Default\GPUCache\
+rmdir /q /s Microsoft\Edge\"User Data"\GrShaderCache\GPUCache\
+rmdir /q /s Microsoft\Edge\"User Data"\ShaderCache\GPUCache\
+rmdir /q /s Microsoft\Edge\"User Data"\Default\Storage\ext\
 
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 1"\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 1"\Cache\f*.
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 1"\Cache\index.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 1"\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 1"\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 1"\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 1"\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 1"\Storage\ext\
+del Microsoft\Edge\"User Data"\"Profile 1"\Cache\data*.
+del Microsoft\Edge\"User Data"\"Profile 1"\Cache\f*.
+del Microsoft\Edge\"User Data"\"Profile 1"\Cache\index.
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 1"\"Service Worker"\Database\
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 1"\"Service Worker"\CacheStorage\
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 1"\"Service Worker"\ScriptCache\
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 1"\GPUCache\
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 1"\Storage\ext\
 
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 2"\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 2"\Cache\f*.
-del C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 2"\Cache\index.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 2"\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 2"\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 2"\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 2"\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Microsoft\Edge\"User Data"\"Profile 2"\Storage\ext\
+del Microsoft\Edge\"User Data"\"Profile 2"\Cache\data*.
+del Microsoft\Edge\"User Data"\"Profile 2"\Cache\f*.
+del Microsoft\Edge\"User Data"\"Profile 2"\Cache\index.
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 2"\"Service Worker"\Database\
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 2"\"Service Worker"\CacheStorage\
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 2"\"Service Worker"\ScriptCache\
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 2"\GPUCache\
+rmdir /q /s Microsoft\Edge\"User Data"\"Profile 2"\Storage\ext\
 
 REM ******************** FIREFOX ********************
 taskkill /F /IM "firefox.exe"
 REM define qual é a pasta Profile do usuário e apaga os arquivos temporários dali
-set parentfolder=C:\Users\%USERNAME%\AppData\Local\Mozilla\Firefox\Profiles\
+set parentfolder=Mozilla\Firefox\Profiles\
 for /f "tokens=*" %%a in ('"dir /b "%parentfolder%"|findstr ".*\.default-release""') do set folder=%%a
-del C:\Users\%USERNAME%\AppData\local\Mozilla\Firefox\Profiles\%folder%\cache2\entries\*.
-del C:\Users\%USERNAME%\AppData\local\Mozilla\Firefox\Profiles\%folder%\startupCache\*.bin
-del C:\Users\%USERNAME%\AppData\local\Mozilla\Firefox\Profiles\%folder%\startupCache\*.lz*
-del C:\Users\%USERNAME%\AppData\local\Mozilla\Firefox\Profiles\%folder%\cache2\index*.*
-del C:\Users\%USERNAME%\AppData\local\Mozilla\Firefox\Profiles\%folder%\startupCache\*.little
-del C:\Users\%USERNAME%\AppData\local\Mozilla\Firefox\Profiles\%folder%\cache2\*.log /s /q
+del Mozilla\Firefox\Profiles\%folder%\cache2\entries\*.
+del Mozilla\Firefox\Profiles\%folder%\startupCache\*.bin
+del Mozilla\Firefox\Profiles\%folder%\startupCache\*.lz*
+del Mozilla\Firefox\Profiles\%folder%\cache2\index*.*
+del Mozilla\Firefox\Profiles\%folder%\startupCache\*.little
+del Mozilla\Firefox\Profiles\%folder%\cache2\*.log /s /q
 
 REM ******************** VIVALDI ********************
 taskkill /F /IM "vivaldi.exe"
-del C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\Default\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\Default\Cache\f*.
-del C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\Default\Cache\index.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\Default\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\Default\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\Default\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\Default\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\GrShaderCache\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\ShaderCache\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\Default\Storage\ext\
+del Vivaldi\"User Data"\Default\Cache\data*.
+del Vivaldi\"User Data"\Default\Cache\f*.
+del Vivaldi\"User Data"\Default\Cache\index.
+rmdir /q /s Vivaldi\"User Data"\Default\"Service Worker"\Database\
+rmdir /q /s Vivaldi\"User Data"\Default\"Service Worker"\CacheStorage\
+rmdir /q /s Vivaldi\"User Data"\Default\"Service Worker"\ScriptCache\
+rmdir /q /s Vivaldi\"User Data"\Default\GPUCache\
+rmdir /q /s Vivaldi\"User Data"\GrShaderCache\GPUCache\
+rmdir /q /s Vivaldi\"User Data"\ShaderCache\GPUCache\
+rmdir /q /s Vivaldi\"User Data"\Default\Storage\ext\
 
-del C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 1"\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 1"\Cache\f*.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 1"\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 1"\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 1"\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 1"\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 1"\Storage\ext\
+del Vivaldi\"User Data"\"Profile 1"\Cache\data*.
+del Vivaldi\"User Data"\"Profile 1"\Cache\f*.
+rmdir /q /s Vivaldi\"User Data"\"Profile 1"\"Service Worker"\Database\
+rmdir /q /s Vivaldi\"User Data"\"Profile 1"\"Service Worker"\CacheStorage\
+rmdir /q /s Vivaldi\"User Data"\"Profile 1"\"Service Worker"\ScriptCache\
+rmdir /q /s Vivaldi\"User Data"\"Profile 1"\GPUCache\
+rmdir /q /s Vivaldi\"User Data"\"Profile 1"\Storage\ext\
 
-del C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 2"\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 2"\Cache\f*.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 2"\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 2"\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 2"\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 2"\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Vivaldi\"User Data"\"Profile 2"\Storage\ext\
+del Vivaldi\"User Data"\"Profile 2"\Cache\data*.
+del Vivaldi\"User Data"\"Profile 2"\Cache\f*.
+rmdir /q /s Vivaldi\"User Data"\"Profile 2"\"Service Worker"\Database\
+rmdir /q /s Vivaldi\"User Data"\"Profile 2"\"Service Worker"\CacheStorage\
+rmdir /q /s Vivaldi\"User Data"\"Profile 2"\"Service Worker"\ScriptCache\
+rmdir /q /s Vivaldi\"User Data"\"Profile 2"\GPUCache\
+rmdir /q /s Vivaldi\"User Data"\"Profile 2"\Storage\ext\
 
 REM ******************** BRAVE ********************
 taskkill /F /IM "brave.exe"
-del C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\Default\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\Default\Cache\f*.
-del C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\Default\Cache\index.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\Default\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\Default\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\Default\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\Default\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\GrShaderCache\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\ShaderCache\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\Default\Storage\ext\
+del BraveSoftware\Brave-Browser\"User Data"\Default\Cache\data*.
+del BraveSoftware\Brave-Browser\"User Data"\Default\Cache\f*.
+del BraveSoftware\Brave-Browser\"User Data"\Default\Cache\index.
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\Default\"Service Worker"\Database\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\Default\"Service Worker"\CacheStorage\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\Default\"Service Worker"\ScriptCache\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\Default\GPUCache\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\GrShaderCache\GPUCache\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\ShaderCache\GPUCache\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\Default\Storage\ext\
 
-del C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\Cache\f*.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\Storage\ext\
+del BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\Cache\data*.
+del BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\Cache\f*.
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\"Service Worker"\Database\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\"Service Worker"\CacheStorage\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\"Service Worker"\ScriptCache\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\GPUCache\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 1"\Storage\ext\
 
-del C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\Cache\f*.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\Storage\ext\
+del BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\Cache\data*.
+del BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\Cache\f*.
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\"Service Worker"\Database\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\"Service Worker"\CacheStorage\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\"Service Worker"\ScriptCache\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\GPUCache\
+rmdir /q /s BraveSoftware\Brave-Browser\"User Data"\"Profile 2"\Storage\ext\
 
 REM ******************** CHROME ********************
 taskkill /F /IM "chrome.exe"
-del C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\Default\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\Default\Cache\f*.
-del C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\Default\Cache\index.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\Default\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\Default\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\Default\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\Default\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\GrShaderCache\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\ShaderCache\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\Default\Storage\ext\
+del Google\Chrome\"User Data"\Default\Cache\data*.
+del Google\Chrome\"User Data"\Default\Cache\f*.
+del Google\Chrome\"User Data"\Default\Cache\index.
+rmdir /q /s Google\Chrome\"User Data"\Default\"Service Worker"\Database\
+rmdir /q /s Google\Chrome\"User Data"\Default\"Service Worker"\CacheStorage\
+rmdir /q /s Google\Chrome\"User Data"\Default\"Service Worker"\ScriptCache\
+rmdir /q /s Google\Chrome\"User Data"\Default\GPUCache\
+rmdir /q /s Google\Chrome\"User Data"\GrShaderCache\GPUCache\
+rmdir /q /s Google\Chrome\"User Data"\ShaderCache\GPUCache\
+rmdir /q /s Google\Chrome\"User Data"\Default\Storage\ext\
 
-del C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 1"\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 1"\Cache\f*.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 1"\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 1"\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 1"\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 1"\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 1"\Storage\ext\
+del Google\Chrome\"User Data"\"Profile 1"\Cache\data*.
+del Google\Chrome\"User Data"\"Profile 1"\Cache\f*.
+rmdir /q /s Google\Chrome\"User Data"\"Profile 1"\"Service Worker"\Database\
+rmdir /q /s Google\Chrome\"User Data"\"Profile 1"\"Service Worker"\CacheStorage\
+rmdir /q /s Google\Chrome\"User Data"\"Profile 1"\"Service Worker"\ScriptCache\
+rmdir /q /s Google\Chrome\"User Data"\"Profile 1"\GPUCache\
+rmdir /q /s Google\Chrome\"User Data"\"Profile 1"\Storage\ext\
 
-del C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 2"\Cache\data*.
-del C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 2"\Cache\f*.
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 2"\"Service Worker"\Database\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 2"\"Service Worker"\CacheStorage\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 2"\"Service Worker"\ScriptCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 2"\GPUCache\
-rmdir /q /s C:\Users\%USERNAME%\AppData\Local\Google\Chrome\"User Data"\"Profile 2"\Storage\ext\
+del Google\Chrome\"User Data"\"Profile 2"\Cache\data*.
+del Google\Chrome\"User Data"\"Profile 2"\Cache\f*.
+rmdir /q /s Google\Chrome\"User Data"\"Profile 2"\"Service Worker"\Database\
+rmdir /q /s Google\Chrome\"User Data"\"Profile 2"\"Service Worker"\CacheStorage\
+rmdir /q /s Google\Chrome\"User Data"\"Profile 2"\"Service Worker"\ScriptCache\
+rmdir /q /s Google\Chrome\"User Data"\"Profile 2"\GPUCache\
+rmdir /q /s Google\Chrome\"User Data"\"Profile 2"\Storage\ext\
 
-exit
 
+
+popd
+exit /b 0

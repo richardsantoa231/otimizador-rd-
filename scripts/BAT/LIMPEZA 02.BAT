@@ -1,14 +1,23 @@
+@echo off
+REM Limpeza de arquivos temporarios do Windows e do usuario.
+REM Creditos originais: JN XP
+REM Corrigido: faltava o comando "del" na 2a linha; removidos deltree, WIN386.SWP
+REM (comandos do Windows 9x), a limpeza dos logs de eventos e o Prefetch.
+REM Precisa ser executado como Administrador.
 
-DEL /F /S /Q %HOMEPATH%\Config~1\Temp\*.* 
+net session >nul 2>&1
+if errorlevel 1 (
+    echo Execute este script como Administrador. 1>&2
+    exit /b 1
+)
 
-DEL /F /S /Q C:\WINDOWS\Temp\*.* 
-DEL /F /S /Q C:\WINDOWS\Prefetch\*.* 
-DEL "%WINDIR%\Tempor~1\*.*" /F /S /Q 
-RD /S /Q "%HOMEPATH%\Config~1\Temp" 
-MD "%HOMEPATH%\Config~1\Temp" 
-RD /S /Q C:\WINDOWS\Temp\ 
-MD C:\WINDOWS\Temp 
-RD /S /Q C:\WINDOWS\Prefetch\ 
-MD C:\WINDOWS\Prefetch
+echo Limpando %SystemRoot%\Temp ...
+del /s /f /q "%SystemRoot%\Temp\*.*" >nul 2>&1
+for /d %%D in ("%SystemRoot%\Temp\*") do rd /s /q "%%D" >nul 2>&1
 
-msg * Creditos a JN XP
+echo Limpando %TEMP% ...
+del /s /f /q "%TEMP%\*.*" >nul 2>&1
+for /d %%D in ("%TEMP%\*") do rd /s /q "%%D" >nul 2>&1
+
+echo Concluido. Arquivos em uso pelo Windows foram mantidos.
+exit /b 0

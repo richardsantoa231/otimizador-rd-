@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="sillencez - vem pedir socorro" width="640">
+</p>
+
 # RD OTIMIZAÇÕES — Cyber Neon 4.2 GOLD
 
 Central de controle para Windows, com visual neon, que monitora o sistema em tempo real e executa seus próprios scripts de otimização com um clique.
